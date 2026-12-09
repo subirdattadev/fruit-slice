@@ -1,0 +1,2216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Fruit Slice — Neo-Dojo Arcade</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #0d1117;
+            font-family: 'Inter', sans-serif;
+            touch-action: none;
+        }
+
+        .font-display {
+            font-family: 'Outfit', sans-serif;
+        }
+
+        /* Ultra-Modern Glassmorphic UI Cards */
+        .glass-panel {
+            background: linear-gradient(155deg, rgba(18, 26, 42, 0.78) 0%, rgba(10, 15, 26, 0.88) 100%);
+            backdrop-filter: blur(26px) saturate(160%);
+            -webkit-backdrop-filter: blur(26px) saturate(160%);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            box-shadow: 0 32px 80px rgba(0, 0, 0, 0.65),
+                        0 0 0 1px rgba(255, 255, 255, 0.04) inset,
+                        0 1px 0 rgba(255, 255, 255, 0.18) inset;
+            animation: modalPop 0.36s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .hud-pill {
+            background: rgba(15, 23, 38, 0.58);
+            backdrop-filter: blur(18px) saturate(150%);
+            -webkit-backdrop-filter: blur(18px) saturate(150%);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease, border-color 0.2s ease;
+        }
+
+        /* Freeze Power-Up Frost Border Vignette */
+        #frostOverlay {
+            pointer-events: none;
+            position: fixed;
+            inset: 0;
+            z-index: 15;
+            opacity: 0;
+            transition: opacity 0.4s ease;
+            box-shadow: inset 0 0 90px 28px rgba(56, 189, 248, 0.55), inset 0 0 25px 6px rgba(186, 230, 253, 0.65);
+            background: radial-gradient(circle at center, transparent 58%, rgba(56, 189, 248, 0.14) 100%);
+        }
+
+        /* Frenzy Power-Up Fiery Border Vignette */
+        #frenzyOverlay {
+            pointer-events: none;
+            position: fixed;
+            inset: 0;
+            z-index: 14;
+            opacity: 0;
+            transition: opacity 0.35s ease;
+            box-shadow: inset 0 0 85px 22px rgba(249, 115, 22, 0.42);
+        }
+
+        /* Double Points Golden Border Vignette */
+        #doubleOverlay {
+            pointer-events: none;
+            position: fixed;
+            inset: 0;
+            z-index: 13;
+            opacity: 0;
+            transition: opacity 0.35s ease;
+            box-shadow: inset 0 0 70px 18px rgba(250, 204, 21, 0.32);
+        }
+
+        /* Bomb Blast Chromatic Red/Orange Vignette Pulse */
+        #bombVignette {
+            pointer-events: none;
+            position: fixed;
+            inset: 0;
+            z-index: 16;
+            opacity: 0;
+            transition: opacity 0.18s ease-out;
+            box-shadow: inset 0 0 130px 45px rgba(239, 68, 68, 0.85), inset 0 0 55px 15px rgba(249, 115, 22, 0.75);
+            background: radial-gradient(circle at center, transparent 35%, rgba(220, 38, 38, 0.35) 100%);
+        }
+
+        .play-btn-glow {
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 36px rgba(16, 185, 129, 0.42), 0 14px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+        }
+        .play-btn-glow:hover {
+            box-shadow: 0 0 54px rgba(56, 189, 248, 0.65), 0 18px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+        }
+        .play-btn-glow::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -120%;
+            width: 70%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+            transform: skewX(-22deg);
+            animation: btnShimmer 3.2s infinite;
+        }
+
+        @keyframes btnShimmer {
+            0%, 55% { left: -120%; }
+            100% { left: 160%; }
+        }
+
+        @keyframes modalPop {
+            0% { opacity: 0; transform: scale(0.92) translateY(14px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        @keyframes scoreBump {
+            0% { transform: scale(1); }
+            45% { transform: scale(1.22); color: #6ee7b7; }
+            100% { transform: scale(1); }
+        }
+        .score-bump {
+            animation: scoreBump 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+        }
+
+        /* Custom subtle scrollbar for smaller screens */
+        .modal-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .modal-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .modal-scroll::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.18);
+            border-radius: 9999px;
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { transform: scale(1); opacity: 0.9; }
+            50% { transform: scale(1.06); opacity: 1; }
+        }
+        .animate-pulse-glow {
+            animation: pulseGlow 2.2s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="text-slate-100 antialiased">
+
+    <!-- Main Full-Viewport Game Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Power-up Visual Vignette Overlays -->
+    <div id="frostOverlay"></div>
+    <div id="frenzyOverlay"></div>
+    <div id="doubleOverlay"></div>
+    <div id="bombVignette"></div>
+
+    <!-- In-Game HUD -->
+    <div id="hud" class="fixed top-0 left-0 right-0 z-20 p-3.5 sm:p-6 pointer-events-none hidden">
+        <div class="max-w-7xl mx-auto flex items-start justify-between gap-2">
+            <!-- Left: Score & Best -->
+            <div class="flex flex-col gap-2">
+                <div class="hud-pill rounded-3xl px-4 py-2.5 sm:px-6 sm:py-3 flex items-center gap-4 sm:gap-5">
+                    <div>
+                        <div class="text-[10px] sm:text-[11px] uppercase tracking-[0.2em] text-slate-400 font-bold">Score</div>
+                        <div id="hudScore" class="font-display text-2xl sm:text-4xl font-black text-white leading-none tracking-tight mt-0.5">0</div>
+                    </div>
+                    <div class="h-9 w-px bg-gradient-to-b from-transparent via-white/15 to-transparent"></div>
+                    <div>
+                        <div class="text-[10px] sm:text-[11px] uppercase tracking-[0.2em] text-amber-400/90 font-bold">Best</div>
+                        <div id="hudBest" class="font-display text-lg sm:text-2xl font-extrabold text-amber-300 leading-none mt-0.5">0</div>
+                    </div>
+                </div>
+
+                <!-- Active Power-up Progress Bars -->
+                <div id="powerupBars" class="flex flex-col gap-1.5 w-48 sm:w-56"></div>
+            </div>
+
+            <!-- Center: Timer (Arcade / Zen) or Lives (Classic) -->
+            <div class="flex flex-col items-center">
+                <!-- Modern Heart Lives Container -->
+                <div id="hudLives" class="hud-pill rounded-full px-4 py-2.5 sm:px-5 sm:py-3 flex items-center gap-2.5 hidden">
+                    <span class="life-icon text-rose-500 drop-shadow-[0_0_8px_rgba(244,63,94,0.5)] transition-all duration-300" data-life="1">
+                        <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                    </span>
+                    <span class="life-icon text-rose-500 drop-shadow-[0_0_8px_rgba(244,63,94,0.5)] transition-all duration-300" data-life="2">
+                        <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                    </span>
+                    <span class="life-icon text-rose-500 drop-shadow-[0_0_8px_rgba(244,63,94,0.5)] transition-all duration-300" data-life="3">
+                        <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                    </span>
+                </div>
+
+                <!-- Timer Container -->
+                <div id="hudTimer" class="hud-pill rounded-full px-5 py-2 flex items-center gap-2 hidden">
+                    <svg class="w-4 h-4 sm:w-5 sm:h-5 text-sky-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="9"></circle>
+                        <path stroke-linecap="round" d="M12 7v5l3 2"></path>
+                    </svg>
+                    <span id="hudTimerText" class="font-display text-2xl sm:text-3xl font-black tracking-tight text-white">60</span>
+                </div>
+            </div>
+
+            <!-- Right: Controls (Sound & Pause) -->
+            <div class="flex items-center gap-2.5 pointer-events-auto">
+                <button id="btnMute" aria-label="Toggle Sound" class="hud-pill hover:bg-white/15 hover:scale-105 active:scale-95 transition rounded-full p-3 sm:p-3.5 text-slate-200">
+                    <svg id="iconSoundOn" class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"></path>
+                    </svg>
+                    <svg id="iconSoundOff" class="w-5 h-5 sm:w-6 sm:h-6 hidden text-rose-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M23 9l-6 6M17 9l6 6"></path>
+                    </svg>
+                </button>
+                <button id="btnPause" aria-label="Pause Game" class="hud-pill hover:bg-white/15 hover:scale-105 active:scale-95 transition rounded-full p-3 sm:p-3.5 text-slate-200">
+                    <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10 4H6v16h4V4zM18 4h-4v16h4V4z"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- START SCREEN MODAL (Ultra-Modern Minimalist) -->
+    <div id="startScreen" class="fixed inset-0 z-30 flex items-center justify-center p-4 sm:p-6 bg-slate-950/45 backdrop-blur-[3px]">
+        <div class="glass-panel relative w-full max-w-md rounded-[2.25rem] p-8 sm:p-11 text-center flex flex-col items-center gap-8 overflow-hidden">
+            <!-- Subtle Ambient Top Glow -->
+            <div class="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-72 h-44 bg-gradient-to-b from-emerald-400/20 via-sky-400/10 to-transparent blur-2xl"></div>
+
+            <!-- Minimal Best Score Pill -->
+            <div class="relative inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/[0.06] border border-white/15 text-amber-300 text-xs font-bold tracking-[0.18em] uppercase shadow-inner">
+                <span class="text-amber-400">★</span>
+                <span class="text-slate-300">Best</span>
+                <span id="bestClassic" class="text-white font-black text-sm">0</span>
+            </div>
+
+            <!-- Sleek Game Title -->
+            <div class="relative flex flex-col items-center gap-2">
+                <h1 class="font-display text-5xl sm:text-6xl font-black tracking-tight text-white leading-[0.95] drop-shadow-sm">
+                    FRUIT <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-300 via-teal-300 to-sky-400">SLICE</span>
+                </h1>
+                <p class="text-xs sm:text-sm text-slate-400 font-medium tracking-wide">Swipe to slice • Dodge the bombs</p>
+            </div>
+
+            <!-- Single Prominent PLAY Button -->
+            <button onclick="startGame('classic')" class="play-btn-glow group relative w-full max-w-[270px] py-4 sm:py-5 rounded-full font-display text-2xl sm:text-3xl font-black tracking-wider text-slate-950 bg-gradient-to-r from-emerald-400 via-teal-300 to-sky-400 hover:scale-[1.04] active:scale-[0.96] transition-all duration-200 flex items-center justify-center gap-3">
+                <span>PLAY</span>
+                <svg class="w-7 h-7 transition-transform duration-200 group-hover:translate-x-1.5" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M8 5v14l11-7z"></path>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- PAUSE MODAL -->
+    <div id="pauseScreen" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-md hidden">
+        <div class="glass-panel rounded-[2rem] p-7 sm:p-8 w-full max-w-sm text-center flex flex-col gap-6">
+            <div>
+                <h2 class="font-display text-3xl sm:text-4xl font-black tracking-tight text-white">PAUSED</h2>
+                <p class="text-sm text-slate-400 mt-1">Take a breath, sensei.</p>
+            </div>
+            <div class="flex flex-col gap-3">
+                <button onclick="togglePause()" class="play-btn-glow w-full py-3.5 rounded-full font-display text-lg font-extrabold tracking-wide text-slate-950 bg-gradient-to-r from-emerald-400 via-teal-300 to-sky-400 hover:brightness-110 active:scale-[0.98] transition">
+                    RESUME
+                </button>
+                <button onclick="restartCurrentMode()" class="w-full py-3 rounded-full font-semibold text-white bg-white/10 hover:bg-white/15 border border-white/10 active:scale-[0.98] transition">
+                    Restart
+                </button>
+                <button onclick="returnToMenu()" class="w-full py-3 rounded-full font-semibold text-slate-300 bg-white/5 hover:bg-white/10 active:scale-[0.98] transition">
+                    Home
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- GAME OVER MODAL -->
+    <div id="gameOverScreen" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-md hidden">
+        <div class="glass-panel rounded-[2.25rem] p-6 sm:p-8 w-full max-w-md text-center flex flex-col gap-6">
+            <div>
+                <div id="newBestBadge" class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-300 text-xs font-extrabold uppercase tracking-wider mb-2.5 hidden animate-pulse-glow">
+                    ★ New Best Score!
+                </div>
+                <h2 id="gameOverTitle" class="font-display text-4xl sm:text-5xl font-black tracking-tight text-white">GAME OVER</h2>
+                <p id="gameOverSubtitle" class="text-xs sm:text-sm text-slate-400 mt-1 font-medium">Better luck next slice!</p>
+            </div>
+
+            <!-- Score & Best Highlight -->
+            <div class="grid grid-cols-2 gap-3">
+                <div class="bg-white/[0.04] border border-white/10 rounded-3xl p-4">
+                    <div class="text-[11px] uppercase tracking-[0.18em] text-slate-400 font-bold">Score</div>
+                    <div id="finalScore" class="font-display text-4xl sm:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-white via-sky-200 to-emerald-300 mt-1">0</div>
+                </div>
+                <div class="bg-white/[0.04] border border-white/10 rounded-3xl p-4">
+                    <div class="text-[11px] uppercase tracking-[0.18em] text-amber-400/90 font-bold">Best</div>
+                    <div id="finalBestScore" class="font-display text-4xl sm:text-5xl font-black text-amber-300 mt-1">0</div>
+                </div>
+            </div>
+
+            <!-- Stats Grid -->
+            <div class="grid grid-cols-2 gap-3">
+                <div class="bg-white/[0.03] border border-white/[0.07] rounded-2xl p-3">
+                    <div class="text-[10px] uppercase tracking-[0.16em] text-slate-400 font-semibold">Sliced</div>
+                    <div id="statFruits" class="font-display text-xl font-extrabold text-white mt-0.5">0</div>
+                </div>
+                <div class="bg-white/[0.03] border border-white/[0.07] rounded-2xl p-3">
+                    <div class="text-[10px] uppercase tracking-[0.16em] text-slate-400 font-semibold">Max Combo</div>
+                    <div id="statMaxCombo" class="font-display text-xl font-extrabold text-amber-300 mt-0.5">0x</div>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="flex flex-col gap-2.5">
+                <button onclick="restartCurrentMode()" class="play-btn-glow w-full py-4 rounded-full font-display text-xl font-black tracking-wider text-slate-950 bg-gradient-to-r from-emerald-400 via-teal-300 to-sky-400 hover:brightness-110 active:scale-[0.98] transition">
+                    PLAY AGAIN
+                </button>
+                <button onclick="returnToMenu()" class="w-full py-2.5 rounded-full text-sm font-semibold text-slate-300 bg-white/5 hover:bg-white/10 active:scale-[0.98] transition">
+                    Home
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================================
+           1. PROCEDURAL WEB AUDIO API SOUND ENGINE
+           ========================================================================= */
+        class SoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+                this.lastWhooshTime = 0;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                return this.muted;
+            }
+
+            // Velocity-sensitive katana whoosh
+            playWhoosh(speed) {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                if (now - this.lastWhooshTime < 0.14) return;
+                this.lastWhooshTime = now;
+
+                const duration = 0.16;
+                const bufferSize = this.ctx.sampleRate * duration;
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = (Math.random() * 2 - 1) * Math.sin((i / bufferSize) * Math.PI);
+                }
+
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'bandpass';
+                const baseFreq = Math.min(1800, 450 + speed * 22);
+                filter.frequency.setValueAtTime(baseFreq * 0.6, now);
+                filter.frequency.exponentialRampToValueAtTime(baseFreq * 1.5, now + duration * 0.5);
+                filter.frequency.exponentialRampToValueAtTime(300, now + duration);
+                filter.Q.value = 2.2;
+
+                const gain = this.ctx.createGain();
+                const vol = Math.min(0.22, 0.06 + speed * 0.004);
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.linearRampToValueAtTime(vol, now + 0.04);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+                noise.start(now);
+            }
+
+            // Juicy fruit squish + slice
+            playSlice(pitchOffset = 0) {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+
+                // Crisp blade cut tone
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                const startFreq = 520 + pitchOffset * 55 + Math.random() * 80;
+                osc.frequency.setValueAtTime(startFreq, now);
+                osc.frequency.exponentialRampToValueAtTime(140, now + 0.11);
+
+                gain.gain.setValueAtTime(0.18, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.12);
+
+                // Wet squish noise burst
+                const dur = 0.09;
+                const buf = this.ctx.createBuffer(1, this.ctx.sampleRate * dur, this.ctx.sampleRate);
+                const d = buf.getChannelData(0);
+                for (let i = 0; i < d.length; i++) {
+                    d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+                }
+                const src = this.ctx.createBufferSource();
+                src.buffer = buf;
+                const filt = this.ctx.createBiquadFilter();
+                filt.type = 'bandpass';
+                filt.frequency.setValueAtTime(1400, now);
+                filt.frequency.exponentialRampToValueAtTime(420, now + dur);
+                const nGain = this.ctx.createGain();
+                nGain.gain.setValueAtTime(0.14, now);
+                nGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+                src.connect(filt);
+                filt.connect(nGain);
+                nGain.connect(this.ctx.destination);
+                src.start(now);
+            }
+
+            // Ascending combo chimes
+            playCombo(count) {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+                const steps = Math.min(notes.length, Math.max(2, count - 1));
+                for (let i = 0; i < steps; i++) {
+                    const osc = this.ctx.createOscillator();
+                    const g = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    const t = now + i * 0.055;
+                    osc.frequency.setValueAtTime(notes[i], t);
+                    g.gain.setValueAtTime(0.14, t);
+                    g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+                    osc.connect(g);
+                    g.connect(this.ctx.destination);
+                    osc.start(t);
+                    osc.stop(t + 0.25);
+                }
+            }
+
+            // Critical slice electric zap + chime
+            playCritical() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                [880, 1318.5, 1760].forEach((freq, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const g = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    const t = now + idx * 0.04;
+                    osc.frequency.setValueAtTime(freq, t);
+                    osc.frequency.exponentialRampToValueAtTime(freq * 1.15, t + 0.16);
+                    g.gain.setValueAtTime(0.12, t);
+                    g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+                    osc.connect(g);
+                    g.connect(this.ctx.destination);
+                    osc.start(t);
+                    osc.stop(t + 0.19);
+                });
+            }
+
+            // Enhanced Bomb Explosion (Sub-bass boom + sharp crackle + subtle ringing fade)
+            playExplosion() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+
+                // 1. Deep sub-bass impact boom
+                const osc = this.ctx.createOscillator();
+                const oscGain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(160, now);
+                osc.frequency.exponentialRampToValueAtTime(24, now + 0.85);
+                oscGain.gain.setValueAtTime(0.55, now);
+                oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+                osc.connect(oscGain);
+                oscGain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.92);
+
+                // 2. Sharp initial crackle burst
+                const crackDur = 0.22;
+                const crackBuf = this.ctx.createBuffer(1, this.ctx.sampleRate * crackDur, this.ctx.sampleRate);
+                const cd = crackBuf.getChannelData(0);
+                for (let i = 0; i < cd.length; i++) {
+                    cd[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / cd.length, 2.2);
+                }
+                const crackSrc = this.ctx.createBufferSource();
+                crackSrc.buffer = crackBuf;
+                const hp = this.ctx.createBiquadFilter();
+                hp.type = 'highpass';
+                hp.frequency.setValueAtTime(1600, now);
+                const crackGain = this.ctx.createGain();
+                crackGain.gain.setValueAtTime(0.32, now);
+                crackGain.gain.exponentialRampToValueAtTime(0.001, now + crackDur);
+                crackSrc.connect(hp);
+                hp.connect(crackGain);
+                crackGain.connect(this.ctx.destination);
+                crackSrc.start(now);
+
+                // 3. Low-pass filtered rumble noise
+                const dur = 1.05;
+                const buf = this.ctx.createBuffer(1, this.ctx.sampleRate * dur, this.ctx.sampleRate);
+                const d = buf.getChannelData(0);
+                for (let i = 0; i < d.length; i++) {
+                    d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 1.4);
+                }
+                const src = this.ctx.createBufferSource();
+                src.buffer = buf;
+                const filt = this.ctx.createBiquadFilter();
+                filt.type = 'lowpass';
+                filt.frequency.setValueAtTime(1100, now);
+                filt.frequency.exponentialRampToValueAtTime(95, now + dur);
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(0.42, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+                src.connect(filt);
+                filt.connect(gain);
+                gain.connect(this.ctx.destination);
+                src.start(now);
+
+                // 4. Subtle high-frequency ringing fade
+                const ring = this.ctx.createOscillator();
+                const ringGain = this.ctx.createGain();
+                ring.type = 'sine';
+                ring.frequency.setValueAtTime(2450, now + 0.04);
+                ringGain.gain.setValueAtTime(0.001, now);
+                ringGain.gain.linearRampToValueAtTime(0.035, now + 0.08);
+                ringGain.gain.exponentialRampToValueAtTime(0.0005, now + 1.15);
+                ring.connect(ringGain);
+                ringGain.connect(this.ctx.destination);
+                ring.start(now);
+                ring.stop(now + 1.18);
+            }
+
+            // Power-up activation
+            playPowerUp(type) {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                let freqs = [523.25, 659.25, 783.99, 1046.5];
+                if (type === 'freeze') freqs = [1046.5, 1318.5, 1567.98, 2093];
+                if (type === 'frenzy') freqs = [392, 523.25, 659.25, 987.77];
+
+                freqs.forEach((f, i) => {
+                    const osc = this.ctx.createOscillator();
+                    const g = this.ctx.createGain();
+                    osc.type = type === 'freeze' ? 'sine' : 'triangle';
+                    const t = now + i * 0.06;
+                    osc.frequency.setValueAtTime(f, t);
+                    g.gain.setValueAtTime(0.14, t);
+                    g.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+                    osc.connect(g);
+                    g.connect(this.ctx.destination);
+                    osc.start(t);
+                    osc.stop(t + 0.36);
+                });
+            }
+
+            // Missed fruit buzz
+            playMiss() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const g = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(180, now);
+                osc.frequency.linearRampToValueAtTime(110, now + 0.22);
+                g.gain.setValueAtTime(0.12, now);
+                g.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+                osc.connect(g);
+                g.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.25);
+            }
+        }
+
+        const sound = new SoundEngine();
+
+        /* =========================================================================
+           2. CONFIGURATION, FRUIT DEFINITIONS & BLADE STYLES
+           ========================================================================= */
+        const BLADE_STYLES = {
+            steel: {
+                core: '#ffffff',
+                glow: '#bae6fd',
+                outer: 'rgba(148, 163, 184, 0.55)',
+                particleColor: '#e0f2fe',
+                petal: false
+            },
+            plasma: {
+                core: '#e0f2fe',
+                glow: '#22d3ee',
+                outer: 'rgba(217, 70, 239, 0.7)',
+                particleColor: '#38bdf8',
+                petal: false
+            },
+            sakura: {
+                core: '#fff1f2',
+                glow: '#fb7185',
+                outer: 'rgba(244, 114, 182, 0.65)',
+                particleColor: '#fda4af',
+                petal: true
+            },
+            solar: {
+                core: '#fef9c3',
+                glow: '#fbbf24',
+                outer: 'rgba(249, 115, 22, 0.75)',
+                particleColor: '#fcd34d',
+                petal: false
+            }
+        };
+
+        const FRUIT_TYPES = [
+            { id: 'watermelon', radius: 46, juice: '#ef4444', points: 1 },
+            { id: 'orange',     radius: 36, juice: '#f97316', points: 1 },
+            { id: 'kiwi',       radius: 33, juice: '#84cc16', points: 1 },
+            { id: 'strawberry', radius: 30, juice: '#f43f5e', points: 1 },
+            { id: 'pineapple',  radius: 44, juice: '#eab308', points: 1 },
+            { id: 'apple',      radius: 35, juice: '#a3e635', points: 1 },
+            { id: 'dragonfruit',radius: 40, juice: '#ec4899', points: 1 }
+        ];
+
+        const POWERUP_TYPES = [
+            { id: 'freeze', label: 'FREEZE', radius: 40, juice: '#38bdf8', color: '#38bdf8', duration: 5.0 },
+            { id: 'frenzy', label: 'FRENZY', radius: 40, juice: '#f97316', color: '#f97316', duration: 5.5 },
+            { id: 'double', label: '2X POINTS', radius: 40, juice: '#facc15', color: '#facc15', duration: 6.0 }
+        ];
+
+        /* =========================================================================
+           3. CANVAS & STATE MANAGEMENT
+           ========================================================================= */
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let W = window.innerWidth;
+        let H = window.innerHeight;
+        let DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+        function resizeCanvas() {
+            W = window.innerWidth;
+            H = window.innerHeight;
+            DPR = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = W * DPR;
+            canvas.height = H * DPR;
+            ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // Persistent storage
+        const STORAGE_KEY = 'fruit_slice_dojo_v1';
+        let saveData = {
+            highScores: { classic: 0, arcade: 0, zen: 0 },
+            blade: 'steel'
+        };
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                saveData = { ...saveData, ...parsed, highScores: { ...saveData.highScores, ...(parsed.highScores || {}) } };
+            }
+        } catch (e) {}
+
+        function persistSave() {
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData)); } catch (e) {}
+        }
+
+        // Core Game State
+        const state = {
+            status: 'menu', // 'menu' | 'playing' | 'paused' | 'bombExploding' | 'gameover'
+            mode: 'classic',
+            score: 0,
+            lives: 3,
+            timeLeft: 60,
+            elapsed: 0,
+            fruitsSliced: 0,
+            maxCombo: 0,
+            isNewBest: false,
+            deathReason: 'lives', // 'lives' | 'bomb'
+
+            // Entities
+            entities: [],
+            halves: [],
+            particles: [],
+            splatters: [],
+            popups: [],
+            missMarkers: [],
+            bladeTrail: [],
+
+            // Spawning
+            waveTimer: 0.6,
+            frenzySpawnTimer: 0,
+
+            // Active Power-ups (Arcade)
+            powerups: {
+                freeze: 0,
+                frenzy: 0,
+                double: 0
+            },
+
+            // Juice & Effects
+            shakeTime: 0,
+            shakeIntensity: 0,
+            hitStop: 0,
+            flashAlpha: 0,
+            flashColor: '#ffffff',
+            bombBlast: null, // { x, y, timer, rays }
+
+            // Combo tracking
+            comboCount: 0,
+            comboTimer: 0,
+            comboX: 0,
+            comboY: 0,
+
+            // Pointer
+            isPointerDown: false,
+            lastPointer: null
+        };
+
+        /* =========================================================================
+           4. CUSTOM VECTOR FRUIT & BOMB RENDERER
+           ========================================================================= */
+        function drawFruitBody(ctx, typeId, r, isSlicedHalf = false) {
+            ctx.save();
+            switch (typeId) {
+                case 'watermelon': {
+                    // Outer dark green rind
+                    ctx.beginPath();
+                    ctx.arc(0, 0, r, 0, Math.PI * 2);
+                    ctx.fillStyle = '#15803d';
+                    ctx.fill();
+
+                    // Stripes
+                    ctx.strokeStyle = '#052e16';
+                    ctx.lineWidth = r * 0.14;
+                    for (let a = -0.7; a <= 0.7; a += 0.35) {
+                        ctx.beginPath();
+                        ctx.arc(a * r * 1.4, 0, r * 1.1, -Math.PI * 0.4, Math.PI * 0.4);
+                        ctx.stroke();
+                    }
+
+                    // Inner light green pith
+                    ctx.beginPath();
+                    ctx.arc(0, 0, r * 0.88, 0, Math.PI * 2);
+                    ctx.fillStyle = '#bbf7d0';
+                    ctx.fill();
+
+                    // Juicy red flesh
+                    ctx.beginPath();
+                    ctx.arc(0, 0, r * 0.80, 0, Math.PI * 2);
+                    const grad = ctx.createRadialGradient(0, 0, r * 0.1, 0, 0, r * 0.8);
+                    grad.addColorStop(0, '#f87171');
+                    grad.addColorStop(1, '#dc2626');
+                    ctx.fillStyle = grad;
+                    ctx.fill();
+
+                    // Black teardrop seeds
+                    ctx.fillStyle = '#1c1917';
+                    for (let i = 0; i < 10; i++) {
+                        const ang = (i / 10) * Math.PI * 2 + 0.2;
+                        const dist = r * 0.52;
+                        ctx.save();
+                        ctx.translate(Math.cos(ang) * dist, Math.sin(ang) * dist);
+                        ctx.rotate(ang);
+                        ctx.beginPath();
+                        ctx.ellipse(0, 0, r * 0.08, r * 0.045, 0, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.restore();
+                    }
+                    break;
+                }
+
+                case 'orange': {
+                    // Outer orange rind
+                    ctx.beginPath();
+                    ctx.arc(0, 0, r, 0, Math.PI * 2);
+                    ctx.fillStyle = '#ea580c';
+                    ctx.fill();
+
+                    // White pith
+                    ctx.beginPath();
+                    ctx.arc(0, 0, r * 0.9, 0, Math.PI * 2);
+                    ctx.fillStyle = '#ffedd5';
+                    ctx.fill();
+
+                    // Segmented juicy wedges
+                    const segs = 8;
+                    for (let i = 0; i < segs; i++) {
+                        const a1 = (i / segs) * Math.PI * 2 + 0.06;
+                        const a2 = ((i + 1) / segs) * Math.PI * 2 - 0.06;
+                        ctx.beginPath();
+                        ctx.moveTo(0, 0);
+                        ctx.arc(0, 0, r * 0.82, a1, a2);
+                        ctx.closePath();
+                        ctx.fillStyle = i % 2 === 0 ? '#fb923c' : '#f97316';
+                        ctx.fill();
+                    }
+
+                    // Center pith dot
+                    ctx.beginPath();
+                    ctx.arc(0, 0, r * 0.12, 0, Math.PI * 2);
+                    ctx.fillStyle = '#fff7ed';
+                    ctx.fill();
+                    break;
+                }
+
+                case 'kiwi': {
+                    // Fuzzy brown skin
+                    ctx.beginPath();
+                    ctx.arc(0, 0, r, 0, Math.PI * 2);
+                    ctx.fillStyle = '#78350f';
+                    ctx.fill();
+
+                    // Vibrant green flesh
+                    ctx.beginPath();
+                    ctx.arc(0, 0, r * 0.88, 0, Math.PI * 2);
+                    const grad = ctx.createRadialGradient(0, 0, r * 0.15, 0, 0, r * 0.88);
+                    grad.addColorStop(0, '#bef264');
+                    grad.addColorStop(0.65, '#65a30d');
+                    grad.addColorStop(1, '#4d7c0f');
+                    ctx.fillStyle = grad;
+                    ctx.fill();
+
+                    // Pale core
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, r * 0.3, r * 0.24, 0, 0, Math.PI * 2);
+                    ctx.fillStyle = '#ecfccb';
+                    ctx.fill();
+
+                    // Ring of tiny black seeds
+                    ctx.fillStyle = '#1a2e05';
+                    for (let i = 0; i < 14; i++) {
+                        const ang = (i / 14) * Math.PI * 2;
+                        ctx.beginPath();
+                        ctx.arc(Math.cos(ang) * r * 0.46, Math.sin(ang) * r * 0.46, r * 0.045, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    break;
+                }
+
+                case 'strawberry': {
+                    // Heart-berry body
+                    ctx.beginPath();
+                    ctx.moveTo(0, r * 1.05);
+                    ctx.bezierCurveTo(-r * 1.15, r * 0.35, -r * 0.95, -r * 0.9, 0, -r * 0.72);
+                    ctx.bezierCurveTo(r * 0.95, -r * 0.9, r * 1.15, r * 0.35, 0, r * 1.05);
+                    const grad = ctx.createRadialGradient(-r * 0.2, -r * 0.2, r * 0.1, 0, 0, r * 1.1);
+                    grad.addColorStop(0, '#fb7185');
+                    grad.addColorStop(0.7, '#e11d48');
+                    grad.addColorStop(1, '#9f1239');
+                    ctx.fillStyle = grad;
+                    ctx.fill();
+
+                    // Golden seeds
+                    ctx.fillStyle = '#fde047';
+                    const seedPts = [
+                        [-0.4, -0.25], [0, -0.3], [0.4, -0.25],
+                        [-0.5, 0.1], [-0.18, 0.12], [0.18, 0.12], [0.5, 0.1],
+                        [-0.25, 0.5], [0.25, 0.5], [0, 0.72]
+                    ];
+                    seedPts.forEach(([sx, sy]) => {
+                        ctx.beginPath();
+                        ctx.ellipse(sx * r, sy * r, r * 0.055, r * 0.035, 0.4, 0, Math.PI * 2);
+                        ctx.fill();
+                    });
+
+                    // Leafy green calyx
+                    ctx.fillStyle = '#22c55e';
+                    for (let i = -2; i <= 2; i++) {
+                        ctx.save();
+                        ctx.translate(0, -r * 0.72);
+                        ctx.rotate(i * 0.45);
+                        ctx.beginPath();
+                        ctx.ellipse(0, -r * 0.18, r * 0.14, r * 0.28, 0, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.restore();
+                    }
+                    break;
+                }
+
+                case 'pineapple': {
+                    // Spiky green crown
+                    ctx.fillStyle = '#16a34a';
+                    for (let i = -2; i <= 2; i++) {
+                        ctx.save();
+                        ctx.translate(0, -r * 0.85);
+                        ctx.rotate(i * 0.32);
+                        ctx.beginPath();
+                        ctx.moveTo(-r * 0.16, 0);
+                        ctx.lineTo(0, -r * 0.62);
+                        ctx.lineTo(r * 0.16, 0);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.restore();
+                    }
+
+                    // Golden oval body
+                    ctx.beginPath();
+                    ctx.ellipse(0, r * 0.08, r * 0.82, r * 0.96, 0, 0, Math.PI * 2);
+                    const grad = ctx.createRadialGradient(-r * 0.2, -r * 0.1, r * 0.1, 0, 0, r);
+                    grad.addColorStop(0, '#fde047');
+                    grad.addColorStop(0.7, '#eab308');
+                    grad.addColorStop(1, '#b45309');
+                    ctx.fillStyle = grad;
+                    ctx.fill();
+
+                    // Diamond cross-hatch
+                    ctx.save();
+                    ctx.clip();
+                    ctx.strokeStyle = 'rgba(146, 64, 14, 0.45)';
+                    ctx.lineWidth = 2;
+                    for (let i = -r * 1.5; i <= r * 1.5; i += r * 0.38) {
+                        ctx.beginPath();
+                        ctx.moveTo(i, -r);
+                        ctx.lineTo(i + r, r * 1.2);
+                        ctx.stroke();
+
+                        ctx.beginPath();
+                        ctx.moveTo(i, -r);
+                        ctx.lineTo(i - r, r * 1.2);
+                        ctx.stroke();
+                    }
+                    ctx.restore();
+                    break;
+                }
+
+                case 'apple': {
+                    // Crisp green apple body
+                    ctx.beginPath();
+                    ctx.arc(-r * 0.22, 0, r * 0.78, 0, Math.PI * 2);
+                    ctx.arc(r * 0.22, 0, r * 0.78, 0, Math.PI * 2);
+                    const grad = ctx.createRadialGradient(-r * 0.25, -r * 0.3, r * 0.1, 0, 0, r);
+                    grad.addColorStop(0, '#bef264');
+                    grad.addColorStop(0.6, '#65a30d');
+                    grad.addColorStop(1, '#3f6212');
+                    ctx.fillStyle = grad;
+                    ctx.fill();
+
+                    // Cream inner flesh when sliced
+                    if (isSlicedHalf) {
+                        ctx.beginPath();
+                        ctx.arc(0, 0, r * 0.74, 0, Math.PI * 2);
+                        ctx.fillStyle = '#fefce8';
+                        ctx.fill();
+                        // Core seeds
+                        ctx.fillStyle = '#451a03';
+                        ctx.beginPath();
+                        ctx.ellipse(-r * 0.14, 0, r * 0.06, r * 0.1, -0.2, 0, Math.PI * 2);
+                        ctx.ellipse(r * 0.14, 0, r * 0.06, r * 0.1, 0.2, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+
+                    // Stem
+                    ctx.strokeStyle = '#78350f';
+                    ctx.lineWidth = r * 0.12;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.moveTo(0, -r * 0.65);
+                    ctx.quadraticCurveTo(r * 0.1, -r * 1.05, r * 0.22, -r * 1.1);
+                    ctx.stroke();
+
+                    // Leaf
+                    ctx.fillStyle = '#22c55e';
+                    ctx.beginPath();
+                    ctx.ellipse(-r * 0.24, -r * 0.92, r * 0.24, r * 0.12, -0.45, 0, Math.PI * 2);
+                    ctx.fill();
+                    break;
+                }
+
+                case 'dragonfruit': {
+                    // Magenta outer skin with green-tipped scales
+                    ctx.beginPath();
+                    ctx.arc(0, 0, r, 0, Math.PI * 2);
+                    ctx.fillStyle = '#db2777';
+                    ctx.fill();
+
+                    // Green scale tips
+                    ctx.fillStyle = '#84cc16';
+                    for (let i = 0; i < 8; i++) {
+                        const a = (i / 8) * Math.PI * 2;
+                        ctx.save();
+                        ctx.rotate(a);
+                        ctx.beginPath();
+                        ctx.moveTo(r * 0.85, -r * 0.12);
+                        ctx.lineTo(r * 1.14, 0);
+                        ctx.lineTo(r * 0.85, r * 0.12);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.restore();
+                    }
+
+                    // White speckled flesh
+                    ctx.beginPath();
+                    ctx.arc(0, 0, r * 0.82, 0, Math.PI * 2);
+                    ctx.fillStyle = '#f8fafc';
+                    ctx.fill();
+
+                    // Tiny black seeds
+                    ctx.fillStyle = '#0f172a';
+                    for (let i = 0; i < 18; i++) {
+                        const a = i * 2.39996; // Golden angle
+                        const dist = Math.sqrt(i / 18) * r * 0.68;
+                        ctx.beginPath();
+                        ctx.arc(Math.cos(a) * dist, Math.sin(a) * dist, r * 0.038, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    break;
+                }
+
+                case 'freeze':
+                case 'frenzy':
+                case 'double': {
+                    // Glowing Power-up Banana
+                    const palette = {
+                        freeze: { main: '#38bdf8', light: '#e0f2fe', glow: 'rgba(56, 189, 248, 0.65)' },
+                        frenzy: { main: '#f97316', light: '#ffedd5', glow: 'rgba(249, 115, 22, 0.7)' },
+                        double: { main: '#facc15', light: '#fef9c3', glow: 'rgba(250, 204, 21, 0.7)' }
+                    }[typeId];
+
+                    ctx.shadowColor = palette.glow;
+                    ctx.shadowBlur = 22;
+
+                    // Crescent banana shape
+                    ctx.beginPath();
+                    ctx.moveTo(-r * 0.85, -r * 0.45);
+                    ctx.quadraticCurveTo(0, r * 0.95, r * 0.95, -r * 0.25);
+                    ctx.quadraticCurveTo(0, r * 0.35, -r * 0.85, -r * 0.45);
+                    ctx.closePath();
+                    const grad = ctx.createLinearGradient(-r, -r * 0.5, r, r * 0.5);
+                    grad.addColorStop(0, palette.light);
+                    grad.addColorStop(0.5, palette.main);
+                    grad.addColorStop(1, palette.light);
+                    ctx.fillStyle = grad;
+                    ctx.fill();
+                    ctx.lineWidth = 2.5;
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.stroke();
+
+                    // Banana tips
+                    ctx.shadowBlur = 0;
+                    ctx.fillStyle = '#451a03';
+                    ctx.beginPath();
+                    ctx.arc(-r * 0.85, -r * 0.45, 4, 0, Math.PI * 2);
+                    ctx.arc(r * 0.95, -r * 0.25, 4, 0, Math.PI * 2);
+                    ctx.fill();
+                    break;
+                }
+            }
+
+            // Glossy specular highlight on whole fruits
+            if (!isSlicedHalf && !['freeze', 'frenzy', 'double'].includes(typeId)) {
+                ctx.beginPath();
+                ctx.ellipse(-r * 0.32, -r * 0.34, r * 0.26, r * 0.13, -0.6, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+                ctx.fill();
+            }
+
+            ctx.restore();
+        }
+
+        function drawBomb(ctx, r, time) {
+            ctx.save();
+
+            // Pulsing warning aura
+            const pulse = 0.5 + 0.5 * Math.sin(time * 12);
+            ctx.beginPath();
+            ctx.arc(0, 0, r * (1.18 + pulse * 0.15), 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(239, 68, 68, ${0.14 + pulse * 0.16})`;
+            ctx.fill();
+
+            // Glossy dark iron sphere
+            ctx.beginPath();
+            ctx.arc(0, 0, r, 0, Math.PI * 2);
+            const grad = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
+            grad.addColorStop(0, '#475569');
+            grad.addColorStop(0.45, '#1e293b');
+            grad.addColorStop(1, '#020617');
+            ctx.fillStyle = grad;
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = 'rgba(239, 68, 68, 0.55)';
+            ctx.stroke();
+
+            // Red warning X emblem
+            ctx.strokeStyle = '#ef4444';
+            ctx.lineWidth = r * 0.18;
+            ctx.lineCap = 'round';
+            const s = r * 0.32;
+            ctx.beginPath();
+            ctx.moveTo(-s, -s); ctx.lineTo(s, s);
+            ctx.moveTo(s, -s);  ctx.lineTo(-s, s);
+            ctx.stroke();
+
+            // Metallic fuse cap
+            ctx.fillStyle = '#64748b';
+            ctx.fillRect(-r * 0.24, -r * 1.12, r * 0.48, r * 0.22);
+
+            // Curved fuse
+            ctx.strokeStyle = '#d6d3d1';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(0, -r * 1.12);
+            ctx.quadraticCurveTo(r * 0.25, -r * 1.55, r * 0.55, -r * 1.4);
+            ctx.stroke();
+
+            // Animated flickering spark at fuse tip
+            const sx = r * 0.55;
+            const sy = -r * 1.4;
+            const sparkR = 5 + Math.random() * 5;
+            ctx.beginPath();
+            ctx.arc(sx, sy, sparkR * 1.6, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(251, 146, 60, 0.55)';
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.arc(sx, sy, sparkR * 0.75, 0, Math.PI * 2);
+            ctx.fillStyle = '#fef08a';
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        /* =========================================================================
+           5. SPAWNING & WAVE LOGIC
+           ========================================================================= */
+        function spawnEntity(options = {}) {
+            const isBomb = options.isBomb || false;
+            const isPowerup = options.isPowerup || false;
+            const fromSide = options.fromSide || false;
+
+            const scale = Math.min(1.12, Math.max(0.76, Math.min(W, H) / 760));
+            let spec;
+            if (isBomb) {
+                spec = { id: 'bomb', radius: 38 * scale, juice: '#ef4444' };
+            } else if (isPowerup) {
+                const p = POWERUP_TYPES[Math.floor(Math.random() * POWERUP_TYPES.length)];
+                spec = { ...p, radius: p.radius * scale, isPowerup: true };
+            } else {
+                const f = FRUIT_TYPES[Math.floor(Math.random() * FRUIT_TYPES.length)];
+                spec = { ...f, radius: f.radius * scale };
+            }
+
+            let x, y, vx, vy;
+            const gravity = 980 * (H / 820);
+
+            if (fromSide) {
+                const left = Math.random() < 0.5;
+                x = left ? -spec.radius : W + spec.radius;
+                y = H * (0.35 + Math.random() * 0.4);
+                vx = (left ? 1 : -1) * (W * (0.42 + Math.random() * 0.25));
+                vy = -(Math.sqrt(2 * gravity * H * (0.28 + Math.random() * 0.22)));
+            } else {
+                const margin = Math.max(60, W * 0.12);
+                x = margin + Math.random() * (W - margin * 2);
+                y = H + spec.radius + 10;
+                const targetPeak = H * (0.62 + Math.random() * 0.24);
+                vy = -Math.sqrt(2 * gravity * targetPeak);
+                // Aim gently toward center
+                const centerBias = (W * 0.5 - x) * (0.45 + Math.random() * 0.4);
+                vx = centerBias + (Math.random() - 0.5) * 120;
+            }
+
+            state.entities.push({
+                x, y, vx, vy,
+                gravity,
+                radius: spec.radius,
+                typeId: spec.id,
+                juice: spec.juice,
+                isBomb,
+                isPowerup,
+                rotation: Math.random() * Math.PI * 2,
+                rotSpeed: (Math.random() - 0.5) * 4.5,
+                sliced: false
+            });
+        }
+
+        function spawnWave() {
+            const difficulty = Math.min(1, state.elapsed / 55);
+            let count = 2 + Math.floor(Math.random() * (2 + difficulty * 3));
+            if (state.mode === 'zen') count += 1;
+
+            let bombsInWave = 0;
+            const maxBombs = state.mode === 'zen' ? 0 : (difficulty > 0.45 ? 2 : 1);
+
+            for (let i = 0; i < count; i++) {
+                const delay = i * (90 + Math.random() * 140);
+                setTimeout(() => {
+                    if (state.status !== 'playing') return;
+
+                    // Power-up banana chance in Arcade Mode
+                    if (state.mode === 'arcade' && Math.random() < 0.085) {
+                        spawnEntity({ isPowerup: true });
+                        return;
+                    }
+
+                    // Bomb chance
+                    const bombChance = state.mode === 'zen' ? 0 : (0.14 + difficulty * 0.12);
+                    if (bombsInWave < maxBombs && Math.random() < bombChance) {
+                        bombsInWave++;
+                        spawnEntity({ isBomb: true });
+                    } else {
+                        spawnEntity();
+                    }
+                }, delay);
+            }
+        }
+
+        /* =========================================================================
+           6. SLICING, PARTICLES, COMBOS & EFFECTS
+           ========================================================================= */
+        function distToSegment(px, py, x1, y1, x2, y2) {
+            const dx = x2 - x1;
+            const dy = y2 - y1;
+            const lenSq = dx * dx + dy * dy;
+            if (lenSq === 0) return Math.hypot(px - x1, py - y1);
+            let t = ((px - x1) * dx + (py - y1) * dy) / lenSq;
+            t = Math.max(0, Math.min(1, t));
+            return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+        }
+
+        function spawnJuiceBurst(x, y, color, count = 18) {
+            for (let i = 0; i < count; i++) {
+                const ang = Math.random() * Math.PI * 2;
+                const spd = 90 + Math.random() * 340;
+                state.particles.push({
+                    x, y,
+                    vx: Math.cos(ang) * spd,
+                    vy: Math.sin(ang) * spd - 60,
+                    radius: 2.5 + Math.random() * 5.5,
+                    color,
+                    alpha: 1,
+                    life: 0.45 + Math.random() * 0.45,
+                    maxLife: 0.9,
+                    gravity: 650
+                });
+            }
+
+            // Background fading splatter
+            const blobs = [];
+            for (let i = 0; i < 5; i++) {
+                blobs.push({
+                    ox: (Math.random() - 0.5) * 44,
+                    oy: (Math.random() - 0.5) * 44,
+                    r: 8 + Math.random() * 22
+                });
+            }
+            state.splatters.push({ x, y, color, alpha: 0.34, blobs });
+            if (state.splatters.length > 24) state.splatters.shift();
+        }
+
+        function spawnPopup(x, y, text, color = '#ffffff', size = 26) {
+            state.popups.push({
+                x: Math.max(70, Math.min(W - 70, x)),
+                y: Math.max(80, Math.min(H - 80, y)),
+                text,
+                color,
+                size,
+                alpha: 1,
+                vy: -75,
+                life: 1.05,
+                maxLife: 1.05
+            });
+        }
+
+        function triggerShake(intensity = 10, duration = 0.25) {
+            state.shakeIntensity = Math.max(state.shakeIntensity, intensity);
+            state.shakeTime = Math.max(state.shakeTime, duration);
+        }
+
+        function triggerFlash(color = '#ffffff', alpha = 0.45) {
+            state.flashColor = color;
+            state.flashAlpha = Math.max(state.flashAlpha, alpha);
+        }
+
+        function addScore(pts) {
+            const mult = state.powerups.double > 0 ? 2 : 1;
+            state.score = Math.max(0, state.score + pts * mult);
+            elScore.classList.remove('score-bump');
+            void elScore.offsetWidth;
+            elScore.classList.add('score-bump');
+            updateHUD();
+        }
+
+        function handleEntitySlice(ent, sliceAngle) {
+            ent.sliced = true;
+
+            if (ent.isBomb) {
+                sound.playExplosion();
+                state.deathReason = 'bomb';
+                state.hitStop = 0.085; // Dramatic impact freeze
+                triggerShake(28, 0.85);
+                triggerFlash('#ffffff', 0.92);
+
+                // High-velocity glowing sparks/embers
+                for (let i = 0; i < 42; i++) {
+                    const ang = Math.random() * Math.PI * 2;
+                    const spd = 220 + Math.random() * 680;
+                    state.particles.push({
+                        x: ent.x, y: ent.y,
+                        vx: Math.cos(ang) * spd,
+                        vy: Math.sin(ang) * spd,
+                        radius: 2 + Math.random() * 4.5,
+                        color: i % 3 === 0 ? '#fef08a' : (i % 2 === 0 ? '#f97316' : '#ef4444'),
+                        alpha: 1,
+                        life: 0.75 + Math.random() * 0.55,
+                        maxLife: 1.3,
+                        gravity: 340,
+                        isEmber: true
+                    });
+                }
+
+                // Expanding dark smoke plumes
+                for (let i = 0; i < 20; i++) {
+                    const ang = Math.random() * Math.PI * 2;
+                    const spd = 45 + Math.random() * 190;
+                    state.particles.push({
+                        x: ent.x, y: ent.y,
+                        vx: Math.cos(ang) * spd,
+                        vy: Math.sin(ang) * spd - 35,
+                        radius: 16 + Math.random() * 26,
+                        color: 'rgba(15, 23, 42, 0.75)',
+                        alpha: 0.8,
+                        life: 0.9 + Math.random() * 0.45,
+                        maxLife: 1.35,
+                        gravity: -45,
+                        isSmoke: true
+                    });
+                }
+
+                if (state.mode === 'classic') {
+                    // Dramatic multi-layered explosion sequence before Game Over
+                    state.status = 'bombExploding';
+                    const rays = [];
+                    for (let i = 0; i < 14; i++) {
+                        rays.push({
+                            angle: (i / 14) * Math.PI * 2 + (Math.random() - 0.5) * 0.18,
+                            width: 12 + Math.random() * 28
+                        });
+                    }
+                    state.bombBlast = {
+                        x: ent.x,
+                        y: ent.y,
+                        timer: 1.35,
+                        maxTimer: 1.35,
+                        rays,
+                        rings: [
+                            { delay: 0.0, maxR: Math.max(W, H) * 0.95, color: '#ffffff', width: 12 },
+                            { delay: 0.12, maxR: Math.max(W, H) * 0.85, color: '#fb923c', width: 8 },
+                            { delay: 0.24, maxR: Math.max(W, H) * 0.75, color: '#ef4444', width: 5 }
+                        ]
+                    };
+                } else if (state.mode === 'arcade') {
+                    state.score = Math.max(0, state.score - 10);
+                    spawnPopup(ent.x, ent.y, '-10 BOMB!', '#ef4444', 34);
+                    // Clear remaining unsliced entities on screen
+                    state.entities = [];
+                    updateHUD();
+                }
+                return;
+            }
+
+            // Power-up Banana
+            if (ent.isPowerup) {
+                sound.playPowerUp(ent.typeId);
+                spawnJuiceBurst(ent.x, ent.y, ent.juice, 26);
+                triggerFlash(ent.juice, 0.3);
+                const spec = POWERUP_TYPES.find(p => p.id === ent.typeId);
+                if (spec) {
+                    state.powerups[ent.typeId] = spec.duration;
+                    spawnPopup(ent.x, ent.y, spec.label + '!', spec.color, 34);
+                }
+                addScore(2);
+                return;
+            }
+
+            // Regular Fruit Slice
+            state.fruitsSliced++;
+            const perpAngle = sliceAngle + Math.PI / 2;
+            const sepSpeed = 135;
+
+            // Split into two distinct halves along exact slice angle
+            [-1, 1].forEach(side => {
+                state.halves.push({
+                    x: ent.x + Math.cos(perpAngle) * side * 6,
+                    y: ent.y + Math.sin(perpAngle) * side * 6,
+                    vx: ent.vx + Math.cos(perpAngle) * side * sepSpeed,
+                    vy: ent.vy + Math.sin(perpAngle) * side * sepSpeed - 40,
+                    gravity: ent.gravity,
+                    radius: ent.radius,
+                    typeId: ent.typeId,
+                    rotation: sliceAngle,
+                    rotSpeed: side * (3.2 + Math.random() * 2.5),
+                    side // -1 = top half, 1 = bottom half
+                });
+            });
+
+            spawnJuiceBurst(ent.x, ent.y, ent.juice, 18);
+
+            // Critical Slice (~8% chance)
+            const isCrit = Math.random() < 0.08;
+            if (isCrit) {
+                sound.playCritical();
+                state.hitStop = 0.055;
+                triggerShake(12, 0.22);
+                triggerFlash('#38bdf8', 0.35);
+                addScore(10);
+                spawnPopup(ent.x, ent.y - 12, 'CRITICAL +10!', '#38bdf8', 32);
+            } else {
+                sound.playSlice(state.comboCount);
+                addScore(1);
+            }
+
+            // Combo tracking
+            state.comboCount++;
+            state.comboTimer = 0.24;
+            state.comboX = ent.x;
+            state.comboY = ent.y;
+        }
+
+        function resolveCombo() {
+            if (state.comboCount >= 3) {
+                const bonus = state.comboCount;
+                if (state.comboCount > state.maxCombo) state.maxCombo = state.comboCount;
+                addScore(bonus);
+                sound.playCombo(state.comboCount);
+                triggerShake(Math.min(14, 4 + state.comboCount * 1.5), 0.18);
+                const label = state.comboCount >= 5 ? `${state.comboCount}x BLITZ +${bonus}` : `${state.comboCount}x COMBO +${bonus}`;
+                spawnPopup(state.comboX, state.comboY - 30, label, '#facc15', 32 + Math.min(12, state.comboCount * 2));
+            }
+            state.comboCount = 0;
+        }
+
+        /* =========================================================================
+           7. INPUT HANDLING (MOUSE + TOUCH)
+           ========================================================================= */
+        function getPointerPos(e) {
+            const rect = canvas.getBoundingClientRect();
+            const touch = e.touches ? e.touches[0] : e;
+            return {
+                x: touch.clientX - rect.left,
+                y: touch.clientY - rect.top
+            };
+        }
+
+        function onPointerDown(e) {
+            if (state.status !== 'playing') return;
+            sound.init();
+            state.isPointerDown = true;
+            const pos = getPointerPos(e);
+            state.lastPointer = pos;
+            state.bladeTrail.push({ x: pos.x, y: pos.y, life: 0.18 });
+        }
+
+        function onPointerMove(e) {
+            if (!state.isPointerDown || state.status !== 'playing') return;
+            const pos = getPointerPos(e);
+            const prev = state.lastPointer || pos;
+            const dx = pos.x - prev.x;
+            const dy = pos.y - prev.y;
+            const dist = Math.hypot(dx, dy);
+
+            if (dist > 3) {
+                state.bladeTrail.push({ x: pos.x, y: pos.y, life: 0.18 });
+
+                if (dist > 16) {
+                    sound.playWhoosh(dist);
+                }
+
+                // Blade style trail particles
+                const blade = BLADE_STYLES[saveData.blade] || BLADE_STYLES.steel;
+                if (Math.random() < (blade.petal ? 0.55 : 0.35)) {
+                    state.particles.push({
+                        x: pos.x,
+                        y: pos.y,
+                        vx: (Math.random() - 0.5) * 80,
+                        vy: (Math.random() - 0.5) * 80 + (blade.petal ? 30 : 0),
+                        radius: blade.petal ? 4.5 : 2.5,
+                        color: blade.particleColor,
+                        alpha: 0.9,
+                        life: 0.35,
+                        maxLife: 0.35,
+                        gravity: blade.petal ? 90 : 0,
+                        isPetal: blade.petal
+                    });
+                }
+
+                // Line-segment intersection against all active entities
+                const sliceAngle = Math.atan2(dy, dx);
+                for (let i = state.entities.length - 1; i >= 0; i--) {
+                    const ent = state.entities[i];
+                    if (ent.sliced) continue;
+                    const hitDist = distToSegment(ent.x, ent.y, prev.x, prev.y, pos.x, pos.y);
+                    if (hitDist <= ent.radius * 1.08) {
+                        handleEntitySlice(ent, sliceAngle);
+                    }
+                }
+                state.entities = state.entities.filter(ent => !ent.sliced);
+            }
+
+            state.lastPointer = pos;
+        }
+
+        function onPointerUp() {
+            state.isPointerDown = false;
+            state.lastPointer = null;
+        }
+
+        canvas.addEventListener('mousedown', onPointerDown);
+        window.addEventListener('mousemove', onPointerMove);
+        window.addEventListener('mouseup', onPointerUp);
+
+        canvas.addEventListener('touchstart', (e) => { e.preventDefault(); onPointerDown(e); }, { passive: false });
+        canvas.addEventListener('touchmove', (e) => { e.preventDefault(); onPointerMove(e); }, { passive: false });
+        window.addEventListener('touchend', onPointerUp);
+
+        /* =========================================================================
+           8. UI & GAME LIFECYCLE CONTROLS
+           ========================================================================= */
+        const elHud = document.getElementById('hud');
+        const elStart = document.getElementById('startScreen');
+        const elPause = document.getElementById('pauseScreen');
+        const elGameOver = document.getElementById('gameOverScreen');
+        const elScore = document.getElementById('hudScore');
+        const elBest = document.getElementById('hudBest');
+        const elLives = document.getElementById('hudLives');
+        const elTimer = document.getElementById('hudTimer');
+        const elTimerText = document.getElementById('hudTimerText');
+        const elPowerupBars = document.getElementById('powerupBars');
+
+        function updateMenuUI() {
+            const bestEl = document.getElementById('bestClassic');
+            if (bestEl) bestEl.textContent = saveData.highScores.classic;
+        }
+
+        window.selectBlade = function(style) {
+            saveData.blade = style;
+            persistSave();
+            updateMenuUI();
+        };
+
+        function updateHUD() {
+            elScore.textContent = state.score;
+            const currentBest = Math.max(state.score, saveData.highScores[state.mode] || 0);
+            elBest.textContent = currentBest;
+
+            if (state.mode === 'classic') {
+                document.querySelectorAll('.life-icon').forEach(icon => {
+                    const idx = parseInt(icon.dataset.life, 10);
+                    if (idx <= state.lives) {
+                        icon.classList.remove('text-slate-700', 'scale-75', 'opacity-40');
+                        icon.classList.add('text-rose-500', 'drop-shadow-[0_0_8px_rgba(244,63,94,0.5)]');
+                    } else {
+                        icon.classList.add('text-slate-700', 'scale-75', 'opacity-40');
+                        icon.classList.remove('text-rose-500', 'drop-shadow-[0_0_8px_rgba(244,63,94,0.5)]');
+                    }
+                });
+            } else {
+                const secs = Math.max(0, Math.ceil(state.timeLeft));
+                elTimerText.textContent = secs;
+                elTimerText.classList.toggle('text-rose-400', secs <= 10);
+                elTimerText.classList.toggle('text-white', secs > 10);
+            }
+        }
+
+        function updatePowerupUI() {
+            document.getElementById('frostOverlay').style.opacity = state.powerups.freeze > 0 ? '1' : '0';
+            document.getElementById('frenzyOverlay').style.opacity = state.powerups.frenzy > 0 ? '1' : '0';
+            document.getElementById('doubleOverlay').style.opacity = state.powerups.double > 0 ? '1' : '0';
+
+            let html = '';
+            POWERUP_TYPES.forEach(p => {
+                const rem = state.powerups[p.id];
+                if (rem > 0) {
+                    const pct = Math.min(100, (rem / p.duration) * 100);
+                    html += `
+                        <div class="hud-pill rounded-xl px-3 py-1.5 flex flex-col gap-1">
+                            <div class="flex justify-between text-[10px] font-bold tracking-wider uppercase" style="color:${p.color}">
+                                <span>${p.label}</span>
+                                <span>${rem.toFixed(1)}s</span>
+                            </div>
+                            <div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
+                                <div class="h-full rounded-full transition-all duration-75" style="width:${pct}%; background:${p.color}"></div>
+                            </div>
+                        </div>
+                    `;
+                }
+            });
+            elPowerupBars.innerHTML = html;
+        }
+
+        window.startGame = function(mode) {
+            sound.init();
+            state.mode = mode;
+            state.status = 'playing';
+            state.score = 0;
+            state.lives = 3;
+            state.timeLeft = mode === 'arcade' ? 60 : (mode === 'zen' ? 90 : 0);
+            state.elapsed = 0;
+            state.fruitsSliced = 0;
+            state.maxCombo = 0;
+            state.isNewBest = false;
+            state.deathReason = 'lives';
+            document.getElementById('bombVignette').style.opacity = '0';
+
+            state.entities = [];
+            state.halves = [];
+            state.particles = [];
+            state.splatters = [];
+            state.popups = [];
+            state.missMarkers = [];
+            state.bladeTrail = [];
+            state.waveTimer = 0.55;
+            state.frenzySpawnTimer = 0;
+            state.powerups = { freeze: 0, frenzy: 0, double: 0 };
+            state.comboCount = 0;
+            state.comboTimer = 0;
+            state.bombBlast = null;
+
+            elStart.classList.add('hidden');
+            elPause.classList.add('hidden');
+            elGameOver.classList.add('hidden');
+            elHud.classList.remove('hidden');
+
+            elLives.classList.toggle('hidden', mode !== 'classic');
+            elTimer.classList.toggle('hidden', mode === 'classic');
+
+            updateHUD();
+            updatePowerupUI();
+        };
+
+        window.restartCurrentMode = function() {
+            startGame(state.mode);
+        };
+
+        window.togglePause = function() {
+            if (state.status === 'playing') {
+                state.status = 'paused';
+                elPause.classList.remove('hidden');
+            } else if (state.status === 'paused') {
+                state.status = 'playing';
+                elPause.classList.add('hidden');
+                lastFrameTime = performance.now();
+            }
+        };
+
+        window.returnToMenu = function() {
+            state.status = 'menu';
+            state.powerups = { freeze: 0, frenzy: 0, double: 0 };
+            updatePowerupUI();
+            elHud.classList.add('hidden');
+            elPause.classList.add('hidden');
+            elGameOver.classList.add('hidden');
+            elStart.classList.remove('hidden');
+            updateMenuUI();
+        };
+
+        function triggerGameOver() {
+            state.status = 'gameover';
+            state.powerups = { freeze: 0, frenzy: 0, double: 0 };
+            document.getElementById('bombVignette').style.opacity = '0';
+            updatePowerupUI();
+
+            const prevBest = saveData.highScores[state.mode] || 0;
+            if (state.score > prevBest) {
+                saveData.highScores[state.mode] = state.score;
+                state.isNewBest = true;
+                persistSave();
+            }
+
+            const isBomb = state.deathReason === 'bomb';
+            const titleEl = document.getElementById('gameOverTitle');
+            const subEl = document.getElementById('gameOverSubtitle');
+            titleEl.textContent = isBomb ? 'BOOM!' : 'GAME OVER';
+            titleEl.classList.toggle('text-rose-400', isBomb);
+            titleEl.classList.toggle('text-white', !isBomb);
+            subEl.textContent = isBomb ? 'You sliced a bomb!' : 'Out of lives — try again!';
+
+            document.getElementById('finalScore').textContent = state.score;
+            document.getElementById('finalBestScore').textContent = saveData.highScores[state.mode];
+            document.getElementById('statFruits').textContent = state.fruitsSliced;
+            document.getElementById('statMaxCombo').textContent = `${state.maxCombo}x`;
+            document.getElementById('newBestBadge').classList.toggle('hidden', !state.isNewBest);
+
+            elHud.classList.add('hidden');
+            elGameOver.classList.remove('hidden');
+        }
+
+        document.getElementById('btnPause').addEventListener('click', togglePause);
+        document.getElementById('btnMute').addEventListener('click', () => {
+            sound.init();
+            const muted = sound.toggleMute();
+            document.getElementById('iconSoundOn').classList.toggle('hidden', muted);
+            document.getElementById('iconSoundOff').classList.toggle('hidden', !muted);
+        });
+
+        /* =========================================================================
+           9. MAIN UPDATE & RENDER LOOP
+           ========================================================================= */
+        function drawDojoBackground() {
+            // Sleek dark slate-wood neo-dojo radial gradient
+            const grad = ctx.createRadialGradient(W * 0.5, H * 0.45, Math.min(W, H) * 0.08, W * 0.5, H * 0.5, Math.max(W, H) * 0.85);
+            grad.addColorStop(0, '#1e293b');
+            grad.addColorStop(0.55, '#111827');
+            grad.addColorStop(1, '#090d16');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, W, H);
+
+            // Subtle horizontal slate-wood plank lines
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.025)';
+            ctx.lineWidth = 1;
+            const plankH = 88;
+            for (let y = plankH; y < H; y += plankH) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(W, y);
+                ctx.stroke();
+            }
+
+            // Subtle dojo emblem watermark in center
+            ctx.save();
+            ctx.translate(W * 0.5, H * 0.5);
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(0, 0, Math.min(W, H) * 0.24, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function update(dt) {
+            if (state.status === 'paused' || state.status === 'menu' || state.status === 'gameover') {
+                return;
+            }
+
+            // Hit-stop micro-pause for critical slices
+            if (state.hitStop > 0) {
+                state.hitStop -= dt;
+                return;
+            }
+
+            // Bomb explosion sequence (Classic Mode)
+            if (state.status === 'bombExploding' && state.bombBlast) {
+                state.bombBlast.timer -= dt;
+                const progress = 1 - state.bombBlast.timer / state.bombBlast.maxTimer;
+
+                // Chromatic red/orange vignette pulse
+                const vig = document.getElementById('bombVignette');
+                vig.style.opacity = String(Math.max(0, Math.sin(progress * Math.PI) * 1.15));
+
+                // Smoothly decay screen shake & white flash
+                if (state.shakeTime > 0) {
+                    state.shakeTime = Math.max(0, state.shakeTime - dt);
+                    state.shakeIntensity *= 0.94;
+                }
+                if (state.flashAlpha > 0) state.flashAlpha = Math.max(0, state.flashAlpha - dt * 1.45);
+
+                // Animate embers & smoke in dramatic slow-motion
+                const blastDt = dt * 0.65;
+                for (let i = state.particles.length - 1; i >= 0; i--) {
+                    const p = state.particles[i];
+                    p.x += p.vx * blastDt;
+                    p.y += p.vy * blastDt;
+                    p.vy += (p.gravity || 0) * blastDt;
+                    if (p.isSmoke) p.radius += dt * 28;
+                    p.life -= dt;
+                    p.alpha = Math.max(0, p.life / p.maxLife);
+                    if (p.life <= 0) state.particles.splice(i, 1);
+                }
+
+                if (state.bombBlast.timer <= 0) {
+                    triggerGameOver();
+                }
+                return;
+            }
+
+            // Time scale for Freeze Banana
+            const timeScale = state.powerups.freeze > 0 ? 0.45 : 1.0;
+            const simDt = dt * timeScale;
+
+            state.elapsed += dt;
+
+            // Power-up countdowns
+            let powerupChanged = false;
+            ['freeze', 'frenzy', 'double'].forEach(key => {
+                if (state.powerups[key] > 0) {
+                    state.powerups[key] = Math.max(0, state.powerups[key] - dt);
+                    powerupChanged = true;
+                }
+            });
+            if (powerupChanged) updatePowerupUI();
+
+            // Mode Timer (Arcade & Zen)
+            if (state.mode === 'arcade' || state.mode === 'zen') {
+                // Freeze pauses the countdown clock slightly slower
+                state.timeLeft -= dt * (state.powerups.freeze > 0 ? 0.4 : 1.0);
+                updateHUD();
+                if (state.timeLeft <= 0) {
+                    state.timeLeft = 0;
+                    triggerGameOver();
+                    return;
+                }
+            }
+
+            // Combo window resolution
+            if (state.comboCount > 0) {
+                state.comboTimer -= dt;
+                if (state.comboTimer <= 0) {
+                    resolveCombo();
+                }
+            }
+
+            // Wave spawning
+            state.waveTimer -= dt;
+            if (state.waveTimer <= 0) {
+                spawnWave();
+                const diff = Math.min(1, state.elapsed / 60);
+                state.waveTimer = Math.max(1.05, 2.25 - diff * 0.9);
+            }
+
+            // Frenzy side-spawning
+            if (state.powerups.frenzy > 0) {
+                state.frenzySpawnTimer -= dt;
+                if (state.frenzySpawnTimer <= 0) {
+                    spawnEntity({ fromSide: true });
+                    state.frenzySpawnTimer = 0.24;
+                }
+            }
+
+            // Update active fruits & bombs
+            for (let i = state.entities.length - 1; i >= 0; i--) {
+                const e = state.entities[i];
+                e.x += e.vx * simDt;
+                e.y += e.vy * simDt;
+                e.vy += e.gravity * simDt;
+                e.rotation += e.rotSpeed * simDt;
+
+                // Missed fruit check (dropped below screen)
+                if (e.y > H + e.radius + 35 && e.vy > 0) {
+                    if (state.mode === 'classic' && !e.isBomb && !e.isPowerup) {
+                        state.lives--;
+                        sound.playMiss();
+                        triggerShake(8, 0.18);
+                        state.missMarkers.push({
+                            x: Math.max(40, Math.min(W - 40, e.x)),
+                            y: H - 45,
+                            alpha: 1,
+                            life: 1.0
+                        });
+                        updateHUD();
+                        if (state.lives <= 0) {
+                            triggerGameOver();
+                            return;
+                        }
+                    }
+                    state.entities.splice(i, 1);
+                }
+            }
+
+            // Update sliced halves
+            for (let i = state.halves.length - 1; i >= 0; i--) {
+                const h = state.halves[i];
+                h.x += h.vx * simDt;
+                h.y += h.vy * simDt;
+                h.vy += h.gravity * simDt;
+                h.rotation += h.rotSpeed * simDt;
+                if (h.y > H + h.radius + 60) {
+                    state.halves.splice(i, 1);
+                }
+            }
+
+            // Update particles
+            for (let i = state.particles.length - 1; i >= 0; i--) {
+                const p = state.particles[i];
+                p.x += p.vx * simDt;
+                p.y += p.vy * simDt;
+                p.vy += (p.gravity || 0) * simDt;
+                p.life -= dt;
+                p.alpha = Math.max(0, p.life / p.maxLife);
+                if (p.life <= 0) state.particles.splice(i, 1);
+            }
+
+            // Fade background splatters
+            for (let i = state.splatters.length - 1; i >= 0; i--) {
+                state.splatters[i].alpha -= dt * 0.028;
+                if (state.splatters[i].alpha <= 0) state.splatters.splice(i, 1);
+            }
+
+            // Update floating popups
+            for (let i = state.popups.length - 1; i >= 0; i--) {
+                const pop = state.popups[i];
+                pop.y += pop.vy * dt;
+                pop.vy *= 0.94;
+                pop.life -= dt;
+                pop.alpha = Math.min(1, (pop.life / pop.maxLife) * 1.6);
+                if (pop.life <= 0) state.popups.splice(i, 1);
+            }
+
+            // Update miss markers
+            for (let i = state.missMarkers.length - 1; i >= 0; i--) {
+                const m = state.missMarkers[i];
+                m.life -= dt;
+                m.alpha = Math.max(0, m.life);
+                if (m.life <= 0) state.missMarkers.splice(i, 1);
+            }
+
+            // Decay blade trail
+            for (let i = state.bladeTrail.length - 1; i >= 0; i--) {
+                state.bladeTrail[i].life -= dt;
+                if (state.bladeTrail[i].life <= 0) state.bladeTrail.splice(i, 1);
+            }
+
+            // Decay screen shake & flash
+            if (state.shakeTime > 0) state.shakeTime = Math.max(0, state.shakeTime - dt);
+            if (state.flashAlpha > 0) state.flashAlpha = Math.max(0, state.flashAlpha - dt * 1.8);
+        }
+
+        function drawDojoBackground(nowSec = 0) {
+            // Sleek dark slate-wood neo-dojo radial gradient
+            const grad = ctx.createRadialGradient(W * 0.5, H * 0.45, Math.min(W, H) * 0.08, W * 0.5, H * 0.5, Math.max(W, H) * 0.85);
+            grad.addColorStop(0, '#1e293b');
+            grad.addColorStop(0.55, '#111827');
+            grad.addColorStop(1, '#090d16');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, W, H);
+
+            // Subtle horizontal slate-wood plank lines
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.025)';
+            ctx.lineWidth = 1;
+            const plankH = 88;
+            for (let y = plankH; y < H; y += plankH) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(W, y);
+                ctx.stroke();
+            }
+
+            // Subtle dojo emblem watermark in center
+            ctx.save();
+            ctx.translate(W * 0.5, H * 0.5);
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(0, 0, Math.min(W, H) * 0.24, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+
+            // Ambient floating vector fruits on the Start Screen for a lively modern backdrop
+            if (state.status === 'menu') {
+                const showcase = ['watermelon', 'orange', 'strawberry', 'dragonfruit', 'kiwi', 'pineapple'];
+                showcase.forEach((id, i) => {
+                    const angle = (i / showcase.length) * Math.PI * 2 + nowSec * 0.22;
+                    const orbitX = Math.min(W * 0.38, 340);
+                    const orbitY = Math.min(H * 0.34, 240);
+                    const fx = W * 0.5 + Math.cos(angle) * orbitX;
+                    const fy = H * 0.5 + Math.sin(angle * 1.15) * orbitY;
+                    ctx.save();
+                    ctx.globalAlpha = 0.28;
+                    ctx.translate(fx, fy);
+                    ctx.rotate(nowSec * (i % 2 === 0 ? 0.5 : -0.45) + i);
+                    drawFruitBody(ctx, id, 34, false);
+                    ctx.restore();
+                });
+            }
+        }
+
+        function render(nowSec) {
+            ctx.save();
+
+            // Apply screen shake
+            if (state.shakeTime > 0) {
+                const sx = (Math.random() - 0.5) * state.shakeIntensity * 2;
+                const sy = (Math.random() - 0.5) * state.shakeIntensity * 2;
+                ctx.translate(sx, sy);
+            }
+
+            // 1. Background
+            drawDojoBackground(nowSec);
+
+            // 2. Background Juice Splatters
+            state.splatters.forEach(s => {
+                ctx.save();
+                ctx.globalAlpha = s.alpha;
+                ctx.fillStyle = s.color;
+                s.blobs.forEach(b => {
+                    ctx.beginPath();
+                    ctx.arc(s.x + b.ox, s.y + b.oy, b.r, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+                ctx.restore();
+            });
+
+            // 3. Sliced Fruit Halves
+            state.halves.forEach(h => {
+                ctx.save();
+                ctx.translate(h.x, h.y);
+                ctx.rotate(h.rotation);
+                ctx.beginPath();
+                if (h.side === -1) {
+                    ctx.rect(-h.radius * 1.5, -h.radius * 1.5, h.radius * 3, h.radius * 1.5);
+                } else {
+                    ctx.rect(-h.radius * 1.5, 0, h.radius * 3, h.radius * 1.5);
+                }
+                ctx.clip();
+                drawFruitBody(ctx, h.typeId, h.radius, true);
+                ctx.restore();
+            });
+
+            // 4. Active Entities (Fruits, Power-ups, Bombs)
+            state.entities.forEach(e => {
+                ctx.save();
+                ctx.translate(e.x, e.y);
+                ctx.rotate(e.rotation);
+                if (e.isBomb) {
+                    drawBomb(ctx, e.radius, nowSec);
+                } else {
+                    drawFruitBody(ctx, e.typeId, e.radius, false);
+                }
+                ctx.restore();
+            });
+
+            // 5. Juice & Blade Particles
+            state.particles.forEach(p => {
+                ctx.save();
+                ctx.globalAlpha = p.alpha;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                if (p.isPetal) {
+                    ctx.ellipse(p.x, p.y, p.radius * 1.4, p.radius * 0.7, p.life * 5, 0, Math.PI * 2);
+                } else {
+                    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                }
+                ctx.fill();
+                ctx.restore();
+            });
+
+            // 6. Tapered Glowing Katana Blade Trail
+            if (state.bladeTrail.length > 1) {
+                const blade = BLADE_STYLES[saveData.blade] || BLADE_STYLES.steel;
+                ctx.save();
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+
+                for (let i = 1; i < state.bladeTrail.length; i++) {
+                    const p0 = state.bladeTrail[i - 1];
+                    const p1 = state.bladeTrail[i];
+                    const ratio = i / state.bladeTrail.length;
+                    const width = ratio * 13;
+
+                    // Outer glow stroke
+                    ctx.strokeStyle = blade.outer;
+                    ctx.lineWidth = width * 1.9;
+                    ctx.shadowColor = blade.glow;
+                    ctx.shadowBlur = 16;
+                    ctx.beginPath();
+                    ctx.moveTo(p0.x, p0.y);
+                    ctx.lineTo(p1.x, p1.y);
+                    ctx.stroke();
+
+                    // Crisp inner core
+                    ctx.strokeStyle = blade.core;
+                    ctx.lineWidth = width * 0.65;
+                    ctx.shadowBlur = 0;
+                    ctx.beginPath();
+                    ctx.moveTo(p0.x, p0.y);
+                    ctx.lineTo(p1.x, p1.y);
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+
+            // 7. Classic Mode Missed-Fruit Red X Markers
+            state.missMarkers.forEach(m => {
+                ctx.save();
+                ctx.globalAlpha = m.alpha;
+                ctx.translate(m.x, m.y);
+                ctx.strokeStyle = '#ef4444';
+                ctx.lineWidth = 6;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(-14, -14); ctx.lineTo(14, 14);
+                ctx.moveTo(14, -14);  ctx.lineTo(-14, 14);
+                ctx.stroke();
+                ctx.restore();
+            });
+
+            // 8. Floating Combo / Critical / Power-up Popups
+            state.popups.forEach(pop => {
+                ctx.save();
+                ctx.globalAlpha = pop.alpha;
+                ctx.font = `900 ${pop.size}px 'Outfit', sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.lineWidth = 5;
+                ctx.strokeStyle = 'rgba(2, 6, 23, 0.85)';
+                ctx.strokeText(pop.text, pop.x, pop.y);
+                ctx.fillStyle = pop.color;
+                ctx.fillText(pop.text, pop.x, pop.y);
+                ctx.restore();
+            });
+
+            // 9. Modern Multi-Layered Bomb Explosion (Classic Mode)
+            if (state.status === 'bombExploding' && state.bombBlast) {
+                const b = state.bombBlast;
+                const progress = 1 - b.timer / b.maxTimer;
+                ctx.save();
+                ctx.translate(b.x, b.y);
+
+                // Intense rotating light beams
+                b.rays.forEach(r => {
+                    ctx.save();
+                    ctx.rotate(r.angle + progress * 0.25);
+                    const rayGrad = ctx.createLinearGradient(0, 0, Math.max(W, H) * 1.25, 0);
+                    rayGrad.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+                    rayGrad.addColorStop(0.35, 'rgba(254, 240, 138, 0.72)');
+                    rayGrad.addColorStop(0.7, 'rgba(249, 115, 22, 0.35)');
+                    rayGrad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+                    ctx.fillStyle = rayGrad;
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0);
+                    const spread = r.width * (1 + progress * 4.2);
+                    ctx.lineTo(Math.max(W, H) * 1.35, -spread);
+                    ctx.lineTo(Math.max(W, H) * 1.35, spread);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.restore();
+                });
+
+                // Multiple kinetic shockwave rings
+                b.rings.forEach(ring => {
+                    const rp = Math.max(0, (progress - ring.delay) / (1 - ring.delay));
+                    if (rp > 0 && rp < 1) {
+                        const ease = 1 - Math.pow(1 - rp, 3);
+                        const r = 20 + ease * ring.maxR;
+                        ctx.beginPath();
+                        ctx.arc(0, 0, r, 0, Math.PI * 2);
+                        ctx.strokeStyle = ring.color;
+                        ctx.lineWidth = Math.max(1, ring.width * (1 - rp));
+                        ctx.globalAlpha = (1 - rp) * 0.9;
+                        ctx.stroke();
+                    }
+                });
+
+                // Bright expanding core flash
+                ctx.globalAlpha = 1;
+                const coreR = 35 + Math.pow(progress, 1.35) * Math.max(W, H) * 0.95;
+                const coreGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, coreR);
+                coreGrad.addColorStop(0, `rgba(255, 255, 255, ${Math.min(1, progress * 1.6)})`);
+                coreGrad.addColorStop(0.5, `rgba(254, 215, 170, ${Math.min(0.85, progress * 1.2)})`);
+                coreGrad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+                ctx.beginPath();
+                ctx.arc(0, 0, coreR, 0, Math.PI * 2);
+                ctx.fillStyle = coreGrad;
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // 10. Screen Flash Overlay
+            if (state.flashAlpha > 0) {
+                ctx.fillStyle = state.flashColor;
+                ctx.globalAlpha = state.flashAlpha;
+                ctx.fillRect(0, 0, W, H);
+            }
+
+            ctx.restore();
+        }
+
+        let lastFrameTime = performance.now();
+        function gameLoop(now) {
+            const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+            lastFrameTime = now;
+            update(dt);
+            render(now / 1000);
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Initialize on window load
+        window.onload = function() {
+            updateMenuUI();
+            lastFrameTime = performance.now();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>
